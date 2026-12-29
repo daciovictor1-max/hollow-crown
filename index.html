@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>The Hollow Crown</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none}
+body{background:#07060a;overflow:hidden;font-family:Georgia,serif;color:#e8dcc0;position:fixed;inset:0}
+canvas{display:block}
+#hud{position:fixed;top:calc(8px + env(safe-area-inset-top));left:10px;width:52vw;max-width:320px;pointer-events:none;font-size:12px;text-shadow:0 0 3px #000}
+.bar{height:9px;background:#000a;border:1px solid #6b5b3a;margin-bottom:4px}.bar i{display:block;height:100%;width:100%}
+#hp{background:#9b2323}#st{background:#3f7d45}#obj{color:#e8c872;margin-top:4px;line-height:1.35}
+#boss{position:fixed;left:8%;right:8%;top:17%;text-align:center;display:none;pointer-events:none;text-shadow:0 0 4px #000;font-size:13px}#bhp{background:#a3341f}
+#msg{position:fixed;left:0;right:0;top:30%;text-align:center;font-size:22px;letter-spacing:2px;pointer-events:none;text-shadow:0 0 10px #000;padding:0 12px}
+.b{position:fixed;width:60px;height:60px;border-radius:50%;border:2px solid #b59a5a;background:#1a1420aa;color:#e8dcc0;font:bold 10px Georgia;margin-bottom:env(safe-area-inset-bottom)}
+.b:active{transform:scale(.92)}
+#bag{right:10px;top:calc(8px + env(safe-area-inset-top));width:54px;height:54px}
+#mapbtn{right:72px;top:calc(8px + env(safe-area-inset-top));width:54px;height:54px}
+#ctx{position:fixed;left:50%;transform:translateX(-50%);bottom:210px;display:none;padding:12px 18px;background:#2a1d10ee;border:2px solid #e8c872;color:#ffe9b0;font:bold 14px Georgia}
+#panel{position:fixed;inset:0;background:#0b0910f5;z-index:8;display:none;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top)) 12px 30px;font-size:13px;line-height:1.4}
+#panel,#panel *,#start{touch-action:pan-y}
+#panel h2{color:#d4b469;font-size:19px;margin-bottom:6px}#panel button{font:13px Georgia;color:#e8dcc0;background:#1d1826;border:1px solid #6b5b3a;padding:8px 10px;border-radius:4px}
+.tabs{display:flex;gap:5px;margin:8px 0;flex-wrap:wrap}.tabs button.on{background:#7a5a20}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}#panel .slot{height:62px;padding:2px;font-size:10px;overflow:hidden}#panel .slot.sel{border:2px solid #ffe08a}#panel .slot.eq{background:#2f4a2c}
+.card{border:1px solid #6b5b3a;padding:9px;margin-top:8px;border-radius:4px}.row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+[data-buy]{white-space:nowrap}#start{overflow-y:auto;justify-content:safe center!important}
+@media (max-height:520px){#heal{right:148px!important;bottom:158px!important}#lock{right:148px!important;bottom:228px!important}#dagger{right:80px!important;bottom:214px!important}.lb{max-height:9vh}#sub{bottom:12vh}}
+#close{position:absolute;right:10px;top:calc(10px + env(safe-area-inset-top))}
+.cine #mapbtn,.cine #bag,.cine #ctx{display:none!important}
+.b.on{background:#7a5a20dd}
+#joy{position:fixed;width:110px;height:110px;border:2px solid #b59a5a66;border-radius:50%;left:22px;bottom:38px;pointer-events:none}
+#knob{position:absolute;width:46px;height:46px;border-radius:50%;background:#b59a5a88;left:30px;top:30px}
+.lb{position:fixed;left:0;right:0;height:0;background:#000;transition:height .5s;z-index:5}#lbt{top:0}#lbb{bottom:0}
+.cine #warn{display:none}.cine .lb{height:13vh}.cine #hud,.cine .b,.cine #joy,.cine #boss,.cine #msg{display:none!important}
+#cine{position:fixed;inset:0;display:none;z-index:6}.cine #cine{display:block}
+#sub{position:absolute;left:18px;right:18px;bottom:16vh;text-align:center;font-size:18px;line-height:1.45;text-shadow:0 0 6px #000,0 0 6px #000}
+#skip{position:absolute;right:12px;top:calc(14vh + 6px);background:#0008;border:1px solid #b59a5a;color:#e8dcc0;padding:8px 14px;font:13px Georgia}
+#hurt{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 90px #c00;opacity:0}
+#start{position:fixed;inset:0;background:radial-gradient(#2a1d30,#050407);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;z-index:9;line-height:1.4}
+#start h1{font-size:34px;letter-spacing:5px;color:#d4b469}#start button{padding:14px 34px;background:none;border:2px solid #d4b469;color:#e8dcc0;font:18px Georgia}
+</style></head><body>
+<div id="hurt"></div><div id="warn" style="position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 70px 14px #ffd400;opacity:0"></div>
+<div id="hud"><div class="bar"><i id="hp"></i></div><div class="bar"><i id="st"></i></div><div class="bar" style="height:5px"><i id="xpb" style="background:#c9a44c"></i></div><div id="info"></div><div id="obj"></div></div>
+<div id="boss"><span id="bname"></span><div class="bar"><i id="bhp"></i></div><div id="rage" style="display:none;color:#ffb060"><span id="rtxt"></span><div class="bar"><i id="rbar" style="background:#ffa030"></i></div></div></div><div id="msg"></div>
+<div id="joy"><div id="knob"></div></div>
+<button class="b" id="atk" style="right:14px;bottom:88px">ATAQUE</button>
+<button class="b" id="hvy" style="right:80px;bottom:136px">FORTE</button>
+<button class="b" id="parry" style="right:14px;bottom:168px">BLOQUEIO</button>
+<button class="b" id="roll" style="right:80px;bottom:40px">ROLAR</button>
+<button class="b" id="run" style="right:148px;bottom:86px">CORRER</button>
+<button class="b" id="dagger" style="right:80px;bottom:214px">ADAGA</button>
+<button class="b" id="heal" style="right:14px;bottom:248px">POÇÃO</button>
+<button class="b" id="lock" style="right:14px;bottom:328px">MIRAR</button>
+<button class="b" id="bag">BOLSA</button><button class="b" id="mapbtn">MAPA</button><button id="ctx">COMERCIAR</button><div id="panel"></div>
+<div class="lb" id="lbt"></div><div class="lb" id="lbb"></div>
+<div id="cine"><div id="sub"></div><button id="skip">Pular ▸▸</button></div>
+<div id="choice" style="display:none;position:fixed;inset:0;z-index:7;background:#000b;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;line-height:1.5"><p>O Bispo Corrupto abre os braços:<br>"E então? O que você tem a dizer sobre a minha fé?"</p><button class="pick" id="insult">Insultar a religião</button><button class="pick" id="respect">Respeitar a religião</button></div>
+<style>.pick{padding:14px 22px;background:#1d1826;border:2px solid #d4b469;color:#e8dcc0;font:16px Georgia;width:min(320px,90vw)}</style>
+<div id="start"><h1>THE HOLLOW<br>CROWN</h1><p>A coroa apodreceu. O rei não morre.</p><button id="go">Nova jornada</button><button id="cont" style="display:none">Continuar</button>
+<div id="mpbox" style="margin-top:12px"><small>Multijogador (2 celulares):</small><br><button class="jump" id="mpc">Criar sala</button> <input id="mpcode" maxlength="4" placeholder="CÓDIGO" style="width:110px;text-transform:uppercase;padding:8px;font:16px Georgia;background:#1d1826;color:#e8dcc0;border:2px solid #d4b469"> <button class="jump" id="mpj">Entrar</button></div>
+<div><small>Ir direto (teste, já equipado):</small><br><button class="jump" id="m0">Castelo nv1</button> <button class="jump" id="m1">Calabouço nv10</button> <button class="jump" id="m2">Igreja nv20</button> <button class="jump" id="m3">Deus Corrompido nv30</button> <button class="jump" id="m4">Rei da Vigília nv30</button> <button class="jump" id="m5">Mina do Abismo nv40</button></div>
+<small>Joystick: toque no lado esquerdo. Arraste o direito para a câmera.<br>Segure BLOQUEIO para levar 40% menos dano. Toque quando aparecer o aviso amarelo para aparar. Círculos vermelhos e investidas só podem ser bloqueados ou esquivados.<br>PC: WASD, Shift, J, K, L, espaço, E poção, F adaga, Q mirar, I bolsa, R comerciar.<br><b>Aumente o volume.</b></small></div>
+<style>#start .jump{font-size:13px;padding:8px 10px;margin-top:6px}</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="audio.js"></script><script src="items.js"></script><script src="world.js"></script><script src="actors.js"></script><script src="bosses.js"></script><script src="allies.js"></script><script src="vigil.js"></script><script src="polish.js"></script><script src="mine.js"></script><script src="natal.js"></script><script src="network.js"></script><script src="game.js"></script>
+</body></html>
